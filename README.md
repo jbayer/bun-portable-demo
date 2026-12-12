@@ -3,6 +3,10 @@
 Build single-file bun executables in a Flox environment that run on ordinary
 Linux machines without Nix, such as Rocky Linux or Debian. No patchelf needed.
 
+For a step-by-step walkthrough with diagrams and test results, see
+[docs/Portable-bun-executables-from-Flox.html](docs/Portable-bun-executables-from-Flox.html).
+GitHub shows HTML files as source, so download it and open it in a browser.
+
 ## The problem
 
 `bun build --compile` copies the running `bun` executable and appends your

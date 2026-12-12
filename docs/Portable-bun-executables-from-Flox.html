@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portable bun executables from Flox</title>
+<meta name="claude:search" content="A step-by-step technical walkthrough showing how to build single-file bun executables inside a Flox environment that run on ordinary Linux machines without Nix. It explains why bun build --compile inherits a Nix store dynamic loader, then fixes it by packaging the unpatched upstream bun runtime as a Flox Nix expression build and embedding it. Black and white page with mint highlights, code blocks with copy buttons, a test results matrix, and a link to the example repository.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#555,#a8a8a8);--mint:#b8f5d0;--mint-ink:light-dark(#0a0a0a,#b8f5d0);--line:light-dark(#e2e2e2,#262626);--code:light-dark(#f4f4f4,#111);--bad:light-dark(#c4122f,#ff7b8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:700;margin-bottom:14px}
+h3{font-size:20px;font-weight:500;margin:28px 0 8px}
+p{max-width:68ch;margin:0 0 14px}
+a{color:inherit}
+code{font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+p code,li code,td code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre,.scroll{overflow-x:auto}
+pre{margin:0;padding:16px 18px;background:var(--code);border:1px solid var(--line);border-radius:10px}
+pre code{overflow-wrap:normal;white-space:pre}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px);border-top:1px solid var(--line)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:0;padding:0}
+.hero>div{padding:clamp(28px,4vw,56px) max(4vw,16px)}
+.hero .field{background:var(--mint);color:#0a0a0a;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.lede{font-size:18px;color:var(--ink);margin-top:18px}
+.do{border-left:3px solid var(--ink);padding:4px 0 4px 14px;margin-top:20px}
+.do b{display:block;font-family:"Space Grotesk";font-size:18px;margin-bottom:4px}
+.bin{background:#fff;border:2px solid #0a0a0a;border-radius:12px;padding:14px 16px;box-shadow:6px 6px 0 #0a0a0a}
+.bin h3{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bin .row{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;font:13px/1.45 "JetBrains Mono",monospace;padding:5px 0;border-top:1px dashed #bbb}
+.bin .row span:first-child{color:#555}
+.bin .hl{background:#0a0a0a;color:var(--mint);padding:0 4px;border-radius:3px}
+.bin .x{color:#c4122f;font-weight:600}
+.tag{font:600 13px Inter;padding:2px 9px;border-radius:99px;border:1.5px solid #0a0a0a;white-space:nowrap}
+.tag.ok{background:#0a0a0a;color:var(--mint)}
+.tag.no{background:#fff;color:#c4122f;border-color:#c4122f}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+nav a{flex:none;text-decoration:none;padding:10px 12px;border-radius:8px;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--code);outline:none}
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:20px}
+.why div{border-top:2px solid var(--ink);padding-top:12px}
+.why b{display:block;font-family:"Space Grotesk";font-size:19px;margin-bottom:6px}
+.step{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);padding-block:26px;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0}
+.n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--mint);color:#0a0a0a;font:700 16px "Space Grotesk";margin-bottom:10px}
+.codes{display:flex;flex-direction:column;gap:12px}
+.cb{position:relative}
+.cb .fn{font:600 13px Inter;color:var(--mute);margin:0 0 6px}
+.copy{position:absolute;top:8px;right:8px;font:600 13px Inter;min-height:36px;padding:0 12px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.cb .fn+pre+.copy,.cb .fn~.copy{top:34px}
+.copy:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.out{border-style:dashed}
+.ok-t{color:var(--mint-ink);font-weight:600}.bad-t{color:var(--bad);font-weight:600}
+table{border-collapse:collapse;width:100%;margin-top:8px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 14px Inter;color:var(--mute)}
+.pass{display:inline-block;background:var(--mint);color:#0a0a0a;font-weight:600;padding:1px 9px;border-radius:99px}
+.fail{display:inline-block;border:1.5px solid var(--bad);color:var(--bad);font-weight:600;padding:0 8px;border-radius:99px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:10px}
+.cmp>div{border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.cmp>div.win{border:2px solid var(--ink);background:light-dark(#f3fdf7,#07140d)}
+ul{padding-left:20px;margin:0}li{margin-bottom:8px;max-width:72ch}
+.small{font-size:14px;color:var(--mute)}
+footer{padding:28px max(5vw,16px) 48px;border-top:1px solid var(--line)}
+@media(max-width:860px){.hero,.step,.cmp{grid-template-columns:minmax(0,1fr)}.why{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+  <div>
+    <h1>Portable bun executables from a Flox environment</h1>
+    <p class="lede">A <code>bun build --compile</code> run inside Flox produced a binary that won't start on ordinary Linux machines. The cause is the ELF patching nixpkgs does to bun. Linux starts a dynamically linked program by first running the loader named in its ELF header. In this binary that loader is a file in <code>/nix/store</code> (<code>…-glibc-2.44-57/lib/ld-linux-x86-64.so.2</code>), not the system's <code>/lib64/ld-linux-x86-64.so.2</code>. So the binary only starts where that exact store path exists: the build machine, or another Nix machine that happens to have that glibc build. Everywhere else the kernel stops with <em>required file not found</em>.</p>
+    <p class="lede">The fix: embed the <b>unpatched upstream bun runtime</b> that nixpkgs already downloads as bun's source. You don't need patchelf or custom ELF scripts.</p>
+    <div class="do">
+      <b>What to do</b>
+      Package bun together with its upstream runtime as a Flox Nix expression build, install that in place of bun, and build with <code>--compile-executable-path</code> pointing at the runtime. Steps 3 to 5 below show the files.
+    </div>
+    <p style="margin-top:20px"><b>Working example:</b> <a href="https://github.com/jbayer/bun-portable-demo">github.com/jbayer/bun-portable-demo</a> has every file on this page, with a README.</p>
+    <p class="small" style="margin-top:12px">Tested 11 Dec 2026 with Flox 1.21 and bun 1.4.4 (nixpkgs <code>f13cc22</code>), on x86_64 and aarch64 Linux. Packaged as a Flox Nix expression build and published to a FloxHub catalog.</p>
+  </div>
+  <div class="field" aria-label="Diagram comparing the ELF headers of the two binaries">
+    <div class="bin">
+      <h3>bun build --compile <span class="tag no">fails on Rocky 9</span></h3>
+      <div class="row"><span>PT_INTERP</span><span class="x">/nix/store/754mnx…-glibc-2.44-57/lib/ld-linux-x86-64.so.2</span></div>
+      <div class="row"><span>runtime</span><span>copy of the Nix-patched <code>bun</code></span></div>
+      <div class="row"><span>.bun</span><span>your bundled app</span></div>
+    </div>
+    <div class="bin">
+      <h3>… --compile-executable-path <span class="tag ok">runs anywhere</span></h3>
+      <div class="row"><span>PT_INTERP</span><span><span class="hl">/lib64/ld-linux-x86-64.so.2</span></span></div>
+      <div class="row"><span>runtime</span><span>upstream <code>bun-linux-x64-baseline</code></span></div>
+      <div class="row"><span>.bun</span><span>your bundled app</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#why">Why it breaks</a><a href="#steps">Step by step</a><a href="#results">Results</a><a href="#compare">Compared with patchelf</a><a href="#notes">Caveats</a>
+</nav>
+
+<section class="band" id="why"><div class="wrap">
+  <h2>Why the binary depends on /nix/store</h2>
+  <p>Neither bun nor Flox is doing anything wrong on its own. The problem comes from combining a tool that copies itself with a distribution that patches binaries.</p>
+  <div class="why">
+    <div><b>bun copies itself</b><code>--compile</code> doesn't generate machine code. It copies the running bun executable (<code>/proc/self/exe</code>) and appends your bundle as a <code>.bun</code> ELF section, so the output keeps bun's ELF headers.</div>
+    <div><b>nixpkgs patches bun</b>The nixpkgs package is the official upstream release binary, with its loader (<code>PT_INTERP</code>) rewritten to point at a glibc in <code>/nix/store</code>, so it runs on NixOS.</div>
+    <div><b>The patch gets copied</b>The compiled app inherits that loader path. A plain Linux machine has no <code>/nix</code>, so the kernel can't start the program: <em>required file not found</em>, exit 127.</div>
+  </div>
+</div></section>
+
+<section class="band" id="steps"><div class="wrap">
+  <h2>Step by step</h2>
+  <p class="small">The app is a tiny stand-in for an event-loop monitor. Commands run on a Linux build host with Flox installed: WSL2 Ubuntu works, and so does the <code>ghcr.io/flox/flox</code> container used here.</p>
+
+  <div class="step">
+    <div><span class="n">1</span><h3 style="margin-top:0">Reproduce the failure</h3><p>Create the environment with catalog bun, compile, and check which loader the output asks for. Then copy it to a machine without Nix.</p></div>
+    <div class="codes">
+      <div class="cb"><pre><code>flox init
+flox install bun
+flox activate -- bun build --compile src/index.ts --outfile dist/naive
+
+readelf -l dist/naive | grep interpreter
+docker run --rm -v "$PWD/dist":/dist rockylinux:9-minimal /dist/naive</code></pre></div>
+      <pre class="out"><code>[Requesting program interpreter: <span class="bad-t">/nix/store/754mnxiiif3q5jm5qvczm0a0d50bp9zf-glibc-2.44-57/lib/ld-linux-x86-64.so.2</span>]
+cannot execute: required file not found        <span class="bad-t">exit 127</span></code></pre>
+    </div>
+  </div>
+
+  <div class="step">
+    <div><span class="n">2</span><h3 style="margin-top:0">Find the unpatched binary nixpkgs already has</h3><p>The bun package's <code>src</code> is the official release zip. Here the revision is the one in <code>.flox/env/manifest.lock</code> for catalog bun.</p><p>On x86_64 nixpkgs uses the <b>baseline</b> build, which doesn't require AVX2. That's the most portable runtime bun offers.</p></div>
+    <div class="codes">
+      <div class="cb"><pre><code>nix eval --raw \
+  "github:flox/nixpkgs/f13cc2263db2091fb4650f8029eb334455cbde33#bun.src.urls" \
+  --apply 'u: builtins.concatStringsSep " " u'</code></pre></div>
+      <pre class="out"><code>https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-x64-baseline.zip</code></pre>
+    </div>
+  </div>
+
+  <div class="step">
+    <div><span class="n">3</span><h3 style="margin-top:0">Add a Flox Nix expression build</h3><p>Put one file in <code>.flox/pkgs/</code>. It links the normal Nix <code>bun</code> into <code>bin/</code>, so it runs as usual, and unpacks the untouched upstream binary into <code>libexec/</code>.</p><p>Both come from the same <code>bun</code> argument, so the compiler and the embedded runtime are always the same release. Files in <code>.flox/pkgs</code> must be tracked by git (<code>git add</code> is enough). Set <code>pname</code> and <code>version</code>: without them the catalog lists the version as <code>unknown</code>.</p></div>
+    <div class="codes">
+      <div class="cb"><p class="fn">.flox/pkgs/bun-portable.nix</p><pre><code># bun, plus the unpatched upstream bun runtime for portable
+# `bun build --compile` output (via --compile-executable-path).
+{ lib, stdenvNoCC, unzip, bun }:
+
+stdenvNoCC.mkDerivation {
+  pname = "bun-portable";
+  inherit (bun) version;
+  dontUnpack = true;
+  nativeBuildInputs = [ unzip ];
+  # Keep stdenv's fixup away from the runtime: it must keep the
+  # standard /lib64 (or /lib) loader and no RPATH.
+  dontPatchELF = true;
+  dontStrip = true;
+  dontFixup = true;
+
+  installPhase = ''
+    mkdir -p $out/bin $out/libexec/bun-portable
+    # The Nix-patched bun, for running bun on this machine.
+    ln -s ${bun}/bin/bun $out/bin/bun
+    ln -s ${bun}/bin/bunx $out/bin/bunx
+    # The untouched upstream release binary nixpkgs builds bun from.
+    # bun only reads it as data, via --compile-executable-path.
+    # (Linux only: nixpkgs doesn't rewrite bun's loader on macOS.)
+    ${lib.optionalString stdenvNoCC.isLinux ''
+      unzip -j ${bun.src} '*/bun' -d $out/libexec/bun-portable
+      chmod 0555 $out/libexec/bun-portable/bun
+    ''}
+  '';
+
+  passthru = { inherit bun; };
+  meta = {
+    description = "bun plus the unpatched upstream runtime for portable --compile output";
+    platforms = [ "x86_64-linux" "aarch64-linux" ];
+  };
+}</code></pre></div>
+      <div class="cb"><pre><code>git add .flox/pkgs/bun-portable.nix
+flox build bun-portable</code></pre></div>
+      <pre class="out"><code>bun-portable&gt; Archive:  /nix/store/x726vih…-bun-linux-x64-baseline.zip
+bun-portable&gt;   inflating: …/libexec/bun-portable/bun
+Completed build of bun-portable-1.4.4 in Nix expression mode
+<span class="ok-t">⚡︎ Built output: ./result-bun-portable</span></code></pre>
+    </div>
+  </div>
+
+  <div class="step">
+    <div><span class="n">4</span><h3 style="margin-top:0">Publish it, then install it in place of bun</h3><p>Publish once on each Linux architecture. Any project can then use the package with <code>flox install</code>, with no Nix files in its repo. Flox places it in its own package group and limits it to the systems it was published for.</p><p><code>flox publish</code> needs a clean git tree whose branch tracks a remote it can reach. When publishing from a container, forward your SSH agent.</p><p>An activation hook exports the runtime's path whenever one exists.</p></div>
+    <div class="codes">
+      <div class="cb"><pre><code># run once on x86_64-linux and once on aarch64-linux
+flox publish -o &lt;org&gt; bun-portable
+
+flox uninstall bun
+flox install &lt;org&gt;/bun-portable</code></pre></div>
+      <pre class="out"><code><span class="ok-t">✔ Package published successfully.</span>
+Use 'flox install &lt;org&gt;/bun-portable' to install it.</code></pre>
+      <div class="cb"><p class="fn">.flox/env/manifest.toml</p><pre><code>[install]
+bun-portable.pkg-path = "&lt;org&gt;/bun-portable"
+bun-portable.pkg-group = "bun-portable"
+bun-portable.systems = ["aarch64-linux", "x86_64-linux"]
+
+[hook]
+on-activate = &#39;&#39;&#39;
+  # Point builds at the unpatched upstream bun runtime (Linux only).
+  if [ -x "$FLOX_ENV/libexec/bun-portable/bun" ]; then
+    export BUN_PORTABLE_RUNTIME="$FLOX_ENV/libexec/bun-portable/bun"
+  fi
+&#39;&#39;&#39;</code></pre></div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div><span class="n">5</span><h3 style="margin-top:0">Build with the upstream runtime</h3><p>The build script adds <code>--compile-executable-path</code> only when the variable is set. On a machine where bun came from the curl installer, the same <code>bun run build</code> works without Flox.</p></div>
+    <div class="codes">
+      <div class="cb"><p class="fn">scripts/build.sh</p><pre><code>#!/usr/bin/env bash
+# Compile src/index.ts into one self-contained executable.
+# Inside the Flox environment on Linux, embed the unpatched upstream bun
+# runtime so the output uses the standard /lib64 loader instead of /nix/store.
+set -euo pipefail
+args=(build --compile src/index.ts --outfile dist/event-loop-monitor)
+if [ -n "${BUN_PORTABLE_RUNTIME:-}" ]; then
+  args+=("--compile-executable-path=$BUN_PORTABLE_RUNTIME")
+fi
+exec bun "${args[@]}" "$@"</code></pre></div>
+      <div class="cb"><p class="fn">package.json</p><pre><code>{
+  "name": "event-loop-monitor",
+  "private": true,
+  "scripts": { "build": "./scripts/build.sh" }
+}</code></pre></div>
+      <div class="cb"><pre><code>flox activate -- bun run build</code></pre></div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div><span class="n">6</span><h3 style="margin-top:0">Verify the result</h3><p>The loader is now the standard one, and no <code>/nix/store</code> string is left anywhere in the file. Its <code>NEEDED</code> libraries match the curl-installed bun: <code>libc</code>, <code>ld-linux</code>, <code>libpthread</code>, <code>libdl</code> and <code>libm</code>, with no RPATH.</p></div>
+    <div class="codes">
+      <div class="cb"><pre><code>readelf -l dist/event-loop-monitor | grep interpreter
+grep -c /nix/store dist/event-loop-monitor
+docker run --rm -v "$PWD/dist":/dist rockylinux:9-minimal /dist/event-loop-monitor</code></pre></div>
+      <pre class="out"><code>[Requesting program interpreter: <span class="ok-t">/lib64/ld-linux-x86-64.so.2</span>]
+0
+{"bun":"1.4.4","platform":"linux-x64","ticks":20,"worstLagMs":9.74,"elapsedMs":243}</code></pre>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="results"><div class="wrap">
+  <h2>Results on machines with no /nix</h2>
+  <p>Each build ran in a fresh Flox container that installed the published package. Each binary was then copied into a clean distribution container and run with no network.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Build</th><th>Arch</th><th>Rocky Linux 9.9 (glibc 2.34)</th><th>Debian 12 (glibc 2.36)</th></tr></thead>
+    <tbody>
+      <tr><td>Catalog bun, plain <code>--compile</code></td><td>x86_64</td><td><span class="fail">fails</span></td><td><span class="fail">fails</span></td></tr>
+      <tr><td>New project, <code>flox install &lt;org&gt;/bun-portable</code></td><td>x86_64</td><td><span class="pass">runs</span></td><td><span class="pass">runs</span></td></tr>
+      <tr><td>New project, <code>flox install &lt;org&gt;/bun-portable</code></td><td>aarch64</td><td><span class="pass">runs</span></td><td><span class="pass">runs</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="small" style="margin-top:14px">The host was Docker on Apple Silicon, with x86_64 running under Rosetta. There, the failing case reports <code>rosetta error: failed to open elf at /nix/store/…</code> (exit 133) instead of the kernel's <em>required file not found</em>. Under emulation, Nix in the build container also needed <code>filter-syscalls = false</code>. Neither difference applies on real x86_64 hardware.</p>
+</div></section>
+
+<section class="band" id="compare"><div class="wrap">
+  <h2>What this replaces</h2>
+  <div class="cmp">
+    <div>
+      <h3 style="margin-top:0">Patching a copy of bun</h3>
+      <ul>
+        <li>Copy the Nix bun, rewrite its loader with patchelf (or a hand-written ELF patcher), and strip RPATH.</li>
+        <li>Pass the copy to <code>--compile-executable-path</code>, then run a post-build ELF check.</li>
+        <li>Works, but means maintaining ELF tooling and an extra package (patchelf).</li>
+      </ul>
+    </div>
+    <div class="win">
+      <h3 style="margin-top:0">Using the upstream runtime from nixpkgs</h3>
+      <ul>
+        <li>The runtime is the exact file bun publishes, nothing rewritten.</li>
+        <li>Pinned by hash in Nix, the same release as the compiler, and available offline once fetched.</li>
+        <li>One Nix expression (about 25 lines), published once. Projects add one install line, one hook and a three-line build script. On x86_64 you get the baseline (no-AVX2) build for free.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="notes"><div class="wrap">
+  <h2>Caveats and next steps</h2>
+  <ul>
+    <li><b>Upgrading bun means rebuilding the package.</b> A Nix expression build uses the nixpkgs revision the catalog server supplies when you build (the latest of the chosen stability), not the revision in your environment's lock. To move to a new bun, run <code>flox publish</code> again on each architecture. Flox notes that installing a package published against a newer revision into an environment locked to an older one may need its own package group.</li>
+    <li><b>Other targets still download.</b> <code>--target</code> for a different OS or architecture makes bun fetch that runtime from the network, as it always does. That runtime comes from upstream and is already portable.</li>
+    <li><b>macOS hosts weren't tested.</b> The package is published for Linux only. A Mac in the same environment needs catalog <code>bun</code> limited to the darwin systems. nixpkgs doesn't rewrite a loader on macOS, so the plain build should already be fine there.</li>
+    <li><b>Visibility.</b> A package in a personal catalog can only be installed by that user. To share it with a team, publish to an organization catalog.</li>
+    <li><b>Upstream fixes.</b> bun could reset <code>PT_INTERP</code> to the standard loader when compiling for linux-glibc. Or nixpkgs could ship the unpatched runtime next to <code>bun</code> and use it for <code>--compile</code> by default. Either would remove the need for this workaround.</li>
+  </ul>
+</div></section>
+
+<footer><p class="small">Source for everything on this page: <a href="https://github.com/jbayer/bun-portable-demo">github.com/jbayer/bun-portable-demo</a> (MIT). The sample app prints bun's version, the platform and the worst event-loop lag over 20 ticks of 10 ms, then exits.</p></footer>
+
+<script>
+{
+  for (const pre of document.querySelectorAll('.cb pre')) {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Copy';
+    b.style.top = pre.offsetTop + 8 + 'px';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(pre.innerText); b.textContent = 'Copied'; }
+      catch { b.textContent = 'Select and copy'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+    pre.parentElement.appendChild(b);
+  }
+}
+</script>
+</body>
+</html>
