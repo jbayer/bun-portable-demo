@@ -2,85 +2,10 @@
   "lockfile-version": 1,
   "manifest": {
     "schema-version": "1.19.0",
-    "install": {
-      "bun-portable": {
-        "flake": "path:./nix/bun-portable"
-      }
-    },
     "hook": {
       "on-activate": "  # Point builds at the unpatched upstream bun runtime (Linux only).\n  if [ -x \"$FLOX_ENV/libexec/bun-portable/bun\" ]; then\n    export BUN_PORTABLE_RUNTIME=\"$FLOX_ENV/libexec/bun-portable/bun\"\n  fi\n"
     },
     "options": {}
   },
-  "packages": [
-    {
-      "install_id": "bun-portable",
-      "locked-url": "path:/work/nix/bun-portable?lastModified=1797034457&narHash=sha256-RAQcyyD2EP6UoEpbG/tVtB7N5RGEAEPwZBAfeEZarLU%3D",
-      "flake-description": "bun plus the unpatched upstream bun runtime, for portable `bun build --compile` output",
-      "locked-flake-attr-path": "packages.aarch64-darwin.default",
-      "derivation": "/nix/store/3fc10719j1d37njax0nardci32q4hv22-bun-portable-1.4.4.drv",
-      "outputs": {
-        "out": "/nix/store/09wh9sali3icsl8qb7ylak73ppaa6vw6-bun-portable-1.4.4"
-      },
-      "output-names": [
-        "out"
-      ],
-      "outputs-to-install": [
-        "out"
-      ],
-      "requested-outputs-to-install": [],
-      "package-system": "aarch64-darwin",
-      "system": "aarch64-darwin",
-      "name": "bun-portable-1.4.4",
-      "broken": false,
-      "unfree": false,
-      "priority": 5
-    },
-    {
-      "install_id": "bun-portable",
-      "locked-url": "path:/work/nix/bun-portable?lastModified=1797034457&narHash=sha256-RAQcyyD2EP6UoEpbG/tVtB7N5RGEAEPwZBAfeEZarLU%3D",
-      "flake-description": "bun plus the unpatched upstream bun runtime, for portable `bun build --compile` output",
-      "locked-flake-attr-path": "packages.aarch64-linux.default",
-      "derivation": "/nix/store/rkz0ld0i96751hwh5rdr5nlcyybzjlw0-bun-portable-1.4.4.drv",
-      "outputs": {
-        "out": "/nix/store/vyvm30d685pgiyg99nl8lal4fgy5gmr0-bun-portable-1.4.4"
-      },
-      "output-names": [
-        "out"
-      ],
-      "outputs-to-install": [
-        "out"
-      ],
-      "requested-outputs-to-install": [],
-      "package-system": "aarch64-linux",
-      "system": "aarch64-linux",
-      "name": "bun-portable-1.4.4",
-      "broken": false,
-      "unfree": false,
-      "priority": 5
-    },
-    {
-      "install_id": "bun-portable",
-      "locked-url": "path:/work/nix/bun-portable?lastModified=1797034457&narHash=sha256-RAQcyyD2EP6UoEpbG/tVtB7N5RGEAEPwZBAfeEZarLU%3D",
-      "flake-description": "bun plus the unpatched upstream bun runtime, for portable `bun build --compile` output",
-      "locked-flake-attr-path": "packages.x86_64-linux.default",
-      "derivation": "/nix/store/728gixkiif492whjv9x5p9bp8pksbc6l-bun-portable-1.4.4.drv",
-      "outputs": {
-        "out": "/nix/store/kr7bbmvmg6yr7v8w882xq15aa5bc2jvd-bun-portable-1.4.4"
-      },
-      "output-names": [
-        "out"
-      ],
-      "outputs-to-install": [
-        "out"
-      ],
-      "requested-outputs-to-install": [],
-      "package-system": "x86_64-linux",
-      "system": "x86_64-linux",
-      "name": "bun-portable-1.4.4",
-      "broken": false,
-      "unfree": false,
-      "priority": 5
-    }
-  ]
+  "packages": []
 }

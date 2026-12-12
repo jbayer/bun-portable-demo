@@ -1,7 +1,6 @@
 schema-version = "1.19.0"
 
 [install]
-bun-portable.flake = "path:./nix/bun-portable"
 
 [hook]
 on-activate = '''
