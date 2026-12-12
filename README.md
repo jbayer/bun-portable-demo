@@ -112,3 +112,7 @@ on Rocky Linux 9 (glibc 2.34) and Debian 12 (glibc 2.36), with no network.
   in `/etc/nix/nix.conf`.
 - `flox publish` must reach the git remote. Forward the SSH agent with
   `-v /run/host-services/ssh-auth.sock:/run/host-services/ssh-auth.sock -e SSH_AUTH_SOCK=/run/host-services/ssh-auth.sock`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
