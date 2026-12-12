@@ -1,6 +1,9 @@
 schema-version = "1.19.0"
 
 [install]
+bun-portable.pkg-path = "jbayer/bun-portable"
+bun-portable.pkg-group = "bun-portable"
+bun-portable.systems = ["aarch64-linux", "x86_64-linux"]
 
 [hook]
 on-activate = '''

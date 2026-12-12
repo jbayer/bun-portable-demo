@@ -2,10 +2,81 @@
   "lockfile-version": 1,
   "manifest": {
     "schema-version": "1.19.0",
+    "install": {
+      "bun-portable": {
+        "pkg-path": "jbayer/bun-portable",
+        "pkg-group": "bun-portable",
+        "systems": [
+          "aarch64-linux",
+          "x86_64-linux"
+        ]
+      }
+    },
     "hook": {
       "on-activate": "  # Point builds at the unpatched upstream bun runtime (Linux only).\n  if [ -x \"$FLOX_ENV/libexec/bun-portable/bun\" ]; then\n    export BUN_PORTABLE_RUNTIME=\"$FLOX_ENV/libexec/bun-portable/bun\"\n  fi\n"
     },
     "options": {}
   },
-  "packages": []
+  "packages": [
+    {
+      "attr_path": "bun-portable",
+      "broken": false,
+      "derivation": "/nix/store/rqkfip14ljmd0ii099qvll1zg29066vj-bun-portable-1.4.4.drv",
+      "description": "bun plus the unpatched upstream runtime for portable --compile output",
+      "install_id": "bun-portable",
+      "locked_url": "ssh://git@github.com/jbayer/bun-portable-demo.git?rev=31a082242d45ffd893e833140eb1b6ccdbde025c",
+      "name": "bun-portable-1.4.4",
+      "pname": "bun-portable",
+      "rev": "31a082242d45ffd893e833140eb1b6ccdbde025c",
+      "rev_count": 3,
+      "rev_date": "2026-12-12T00:35:29Z",
+      "scrape_date": "2026-12-12T00:43:25.285461086Z",
+      "stabilities": [
+        "stable",
+        "staging",
+        "unstable"
+      ],
+      "unfree": false,
+      "version": "1.4.4",
+      "outputs_to_install": [
+        "out"
+      ],
+      "outputs": {
+        "out": "/nix/store/94zzqxbdsmn5fas8062br7br4h7pmz7d-bun-portable-1.4.4"
+      },
+      "system": "aarch64-linux",
+      "group": "bun-portable",
+      "priority": 5
+    },
+    {
+      "attr_path": "bun-portable",
+      "broken": false,
+      "derivation": "/nix/store/lv06g27w6flmsw751a9p9n97dnh9gas7-bun-portable-1.4.4.drv",
+      "description": "bun plus the unpatched upstream runtime for portable --compile output",
+      "install_id": "bun-portable",
+      "locked_url": "ssh://git@github.com/jbayer/bun-portable-demo.git?rev=31a082242d45ffd893e833140eb1b6ccdbde025c",
+      "name": "bun-portable-1.4.4",
+      "pname": "bun-portable",
+      "rev": "31a082242d45ffd893e833140eb1b6ccdbde025c",
+      "rev_count": 3,
+      "rev_date": "2026-12-12T00:35:29Z",
+      "scrape_date": "2026-12-12T00:43:25.285696628Z",
+      "stabilities": [
+        "stable",
+        "staging",
+        "unstable"
+      ],
+      "unfree": false,
+      "version": "1.4.4",
+      "outputs_to_install": [
+        "out"
+      ],
+      "outputs": {
+        "out": "/nix/store/kfifgk69dvl58p6i3pgi11nx0088785s-bun-portable-1.4.4"
+      },
+      "system": "x86_64-linux",
+      "group": "bun-portable",
+      "priority": 5
+    }
+  ]
 }
