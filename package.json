@@ -1,0 +1,7 @@
+{
+  "name": "event-loop-monitor",
+  "private": true,
+  "scripts": {
+    "build": "./scripts/build.sh"
+  }
+}

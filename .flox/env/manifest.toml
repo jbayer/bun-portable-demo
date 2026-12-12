@@ -1,0 +1,12 @@
+schema-version = "1.19.0"
+
+[install]
+bun-portable.flake = "path:./nix/bun-portable"
+
+[hook]
+on-activate = '''
+  # Point builds at the unpatched upstream bun runtime (Linux only).
+  if [ -x "$FLOX_ENV/libexec/bun-portable/bun" ]; then
+    export BUN_PORTABLE_RUNTIME="$FLOX_ENV/libexec/bun-portable/bun"
+  fi
+'''
